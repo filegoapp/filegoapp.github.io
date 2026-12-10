@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FILEGO</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#14182b;--mu:#667;--ac:#5b5bf0;--bd:#e3e6f0}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c30;--tx:#eef0fa;--mu:#9aa1c0;--bd:#2a2f4a}}
@@ -18,7 +20,7 @@ main{max-width:900px;margin:auto;padding:0 20px 40px}
 .hero{text-align:center;padding:20px 0}
 .hero h1{font-size:clamp(26px,6vw,40px);margin:0 0 8px}
 .hero p{color:var(--mu);margin:0}
-.tabs{display:flex;gap:10px;justify-content:center;margin-bottom:6px}
+.tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-top:16px}
 .card h2{margin:0 0 14px;font-size:20px}
 .drop{border:2px dashed var(--ac);border-radius:14px;padding:30px 16px;text-align:center;cursor:pointer;font-weight:600}
@@ -27,6 +29,7 @@ select,input[type=text]{padding:10px;border-radius:10px;border:1px solid var(--b
 .btn{background:var(--ac);color:#fff;border:0;padding:12px 18px;border-radius:10px;font-size:16px;font-weight:700}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd);font-size:14px;word-break:break-all}
 .item a{color:var(--ac);font-weight:700;white-space:nowrap}
+.note{color:var(--mu);font-size:13px;margin-top:12px}
 .soon{color:var(--mu);font-size:14px;margin-top:20px;text-align:center}
 .hide{display:none}
 </style>
@@ -44,6 +47,8 @@ select,input[type=text]{padding:10px;border-radius:10px;border:1px solid var(--b
 <div class="tabs">
 <button id="tImg" class="on" data-k="tabImg"></button>
 <button id="tPdf" data-k="tabPdf"></button>
+<button id="tZip" data-k="tabZip"></button>
+<button id="tDoc" data-k="tabDoc"></button>
 </div>
 
 <section class="card" id="secImg">
@@ -83,19 +88,67 @@ select,input[type=text]{padding:10px;border-radius:10px;border:1px solid var(--b
 <div id="pout" style="margin-top:14px"></div>
 </section>
 
+<section class="card hide" id="secZip">
+<h2 data-k="zipTool"></h2>
+<select id="zop">
+<option value="zip" data-k="opZip"></option>
+<option value="cimg" data-k="opCimg"></option>
+</select>
+<div class="drop" id="zdrop" data-k="dropP" style="margin-top:14px"></div>
+<input type="file" id="zfile" multiple hidden>
+<div id="znames" style="margin-top:10px;font-size:14px"></div>
+<div class="row hide" id="qrow">
+<span data-k="qualL"></span>
+<select id="qual">
+<option value="0.8">80%</option>
+<option value="0.6" selected>60%</option>
+<option value="0.4">40%</option>
+</select>
+<span data-k="sizeL"></span>
+<select id="msize">
+<option value="0" data-k="orig"></option>
+<option value="1920">1920 px</option>
+<option value="1280">1280 px</option>
+<option value="800">800 px</option>
+</select>
+</div>
+<div class="row">
+<button class="btn" id="zgo" data-k="runZ"></button>
+</div>
+<div id="zout" style="margin-top:14px"></div>
+<p class="note" data-k="zipNote"></p>
+</section>
+
+<section class="card hide" id="secDoc">
+<h2 data-k="docTool"></h2>
+<select id="dop">
+<option value="d2h" data-k="opD2H"></option>
+<option value="d2t" data-k="opD2T"></option>
+<option value="t2p" data-k="opT2P"></option>
+</select>
+<div class="drop" id="ddrop" data-k="dropP" style="margin-top:14px"></div>
+<input type="file" id="dfile" accept=".docx" multiple hidden>
+<div id="dnames" style="margin-top:10px;font-size:14px"></div>
+<div class="row">
+<button class="btn" id="dgo" data-k="runD"></button>
+</div>
+<div id="dout" style="margin-top:14px"></div>
+<p class="note" data-k="docNote"></p>
+</section>
+
 <p class="soon" data-k="soon"></p>
 </main>
 <script>
 var T={
-es:{sub:"Convierte archivos gratis. Tus archivos nunca salen de tu dispositivo.",tabImg:"Imágenes",tabPdf:"PDF",tool:"Convertidor de imágenes",drop:"Toca aquí para elegir imágenes",to:"Convertir a:",go:"Convertir",dl:"Descargar",soon:"Próximamente: compresión y documentos.",none:"Elige al menos un archivo.",sel:" archivo(s) elegido(s)",warn:"Tu navegador no admite este formato; se guardó como PNG.",err:"No se pudo procesar: ",pdfTool:"Herramientas PDF",opMerge:"Unir PDFs",opSplit:"Extraer páginas de un PDF",opImg:"Imágenes a PDF",dropP:"Toca aquí para elegir archivos",rangeL:"Páginas (ej: 1-3,5):",run:"Crear PDF",need2:"Elige al menos 2 PDFs.",need1:"Elige 1 PDF.",needR:"Escribe las páginas, por ejemplo 1-3,5."},
-en:{sub:"Convert files for free. Your files never leave your device.",tabImg:"Images",tabPdf:"PDF",tool:"Image converter",drop:"Tap here to choose images",to:"Convert to:",go:"Convert",dl:"Download",soon:"Coming soon: compression and documents.",none:"Choose at least one file.",sel:" file(s) selected",warn:"Your browser does not support this format; saved as PNG.",err:"Could not process: ",pdfTool:"PDF tools",opMerge:"Merge PDFs",opSplit:"Extract pages from a PDF",opImg:"Images to PDF",dropP:"Tap here to choose files",rangeL:"Pages (e.g. 1-3,5):",run:"Create PDF",need2:"Choose at least 2 PDFs.",need1:"Choose 1 PDF.",needR:"Type the pages, e.g. 1-3,5."}
+es:{sub:"Convierte archivos gratis. Tus archivos nunca salen de tu dispositivo.",tabImg:"Imágenes",tabPdf:"PDF",tabZip:"Compresión",tabDoc:"Documentos",tool:"Convertidor de imágenes",drop:"Toca aquí para elegir imágenes",to:"Convertir a:",go:"Convertir",dl:"Descargar",soon:"Gratis, privado y sin registro.",none:"Elige al menos un archivo.",sel:" archivo(s) elegido(s)",warn:"Tu navegador no admite este formato; se guardó como PNG.",err:"No se pudo procesar: ",pdfTool:"Herramientas PDF",opMerge:"Unir PDFs",opSplit:"Extraer páginas de un PDF",opImg:"Imágenes a PDF",dropP:"Toca aquí para elegir archivos",rangeL:"Páginas (ej: 1-3,5):",run:"Crear PDF",need2:"Elige al menos 2 PDFs.",need1:"Elige 1 PDF.",needR:"Escribe las páginas, por ejemplo 1-3,5.",zipTool:"Compresión",opZip:"Crear archivo ZIP",opCimg:"Comprimir imágenes",qualL:"Calidad:",sizeL:"Ancho máx.:",orig:"Original",runZ:"Comprimir",zipNote:"Nota: las fotos y los PDF ya vienen comprimidos, por eso un ZIP casi no los reduce. Para bajar el peso de fotos usa Comprimir imágenes.",docTool:"Conversión de documentos",opD2H:"Word (.docx) a HTML",opD2T:"Word (.docx) a TXT",opT2P:"TXT a PDF",runD:"Convertir",docNote:"Nota: Word a PDF con formato perfecto no es posible gratis sin servidor. TXT a PDF admite letras latinas (con acentos y ñ).",needImg:"Elige imágenes (JPG, PNG, WEBP).",needDocx:"Elige archivos .docx.",needTxt:"Elige archivos .txt."},
+en:{sub:"Convert files for free. Your files never leave your device.",tabImg:"Images",tabPdf:"PDF",tabZip:"Compression",tabDoc:"Documents",tool:"Image converter",drop:"Tap here to choose images",to:"Convert to:",go:"Convert",dl:"Download",soon:"Free, private and no sign-up.",none:"Choose at least one file.",sel:" file(s) selected",warn:"Your browser does not support this format; saved as PNG.",err:"Could not process: ",pdfTool:"PDF tools",opMerge:"Merge PDFs",opSplit:"Extract pages from a PDF",opImg:"Images to PDF",dropP:"Tap here to choose files",rangeL:"Pages (e.g. 1-3,5):",run:"Create PDF",need2:"Choose at least 2 PDFs.",need1:"Choose 1 PDF.",needR:"Type the pages, e.g. 1-3,5.",zipTool:"Compression",opZip:"Create ZIP file",opCimg:"Compress images",qualL:"Quality:",sizeL:"Max width:",orig:"Original",runZ:"Compress",zipNote:"Note: photos and PDFs are already compressed, so a ZIP barely shrinks them. To reduce photo size use Compress images.",docTool:"Document conversion",opD2H:"Word (.docx) to HTML",opD2T:"Word (.docx) to TXT",opT2P:"TXT to PDF",runD:"Convert",docNote:"Note: Word to PDF with perfect formatting is not possible for free without a server. TXT to PDF supports Latin letters (accents and ñ included).",needImg:"Choose images (JPG, PNG, WEBP).",needDocx:"Choose .docx files.",needTxt:"Choose .txt files."}
 };
 var L=(navigator.language||"es").slice(0,2)==="en"?"en":"es";
-var files=[],pfiles=[];
+var files=[],pfiles=[],zfiles=[],dfiles=[];
 function $(i){return document.getElementById(i)}
 function refresh(){
-$("names").textContent=files.length?files.length+T[L].sel:"";
-$("pnames").textContent=pfiles.length?pfiles.length+T[L].sel:"";
+var m=[["names",files],["pnames",pfiles],["znames",zfiles],["dnames",dfiles]];
+m.forEach(function(x){$(x[0]).textContent=x[1].length?x[1].length+T[L].sel:""});
 }
 function setLang(l){
 L=l;document.documentElement.lang=l;
@@ -105,15 +158,16 @@ refresh();
 }
 $("bes").onclick=function(){setLang("es")};
 $("ben").onclick=function(){setLang("en")};
+var secs=["Img","Pdf","Zip","Doc"];
 function tab(t){
-$("secImg").className="card"+(t==="img"?"":" hide");
-$("secPdf").className="card"+(t==="pdf"?"":" hide");
-$("tImg").className=t==="img"?"on":"";
-$("tPdf").className=t==="pdf"?"on":"";
+secs.forEach(function(s){
+$("sec"+s).className="card"+(s===t?"":" hide");
+$("t"+s).className=s===t?"on":"";
+});
 }
-$("tImg").onclick=function(){tab("img")};
-$("tPdf").onclick=function(){tab("pdf")};
+secs.forEach(function(s){$("t"+s).onclick=function(){tab(s)}});
 
+function fmtSize(n){return n>1048576?(n/1048576).toFixed(2)+" MB":Math.round(n/1024)+" KB"}
 function addDl(blob,name,box,note){
 var d=document.createElement("div");d.className="item";
 var s=document.createElement("span");s.textContent=name+(note?" ("+note+")":"");
@@ -123,20 +177,24 @@ d.appendChild(s);d.appendChild(a);box.appendChild(d);
 function showErr(box,msg){
 var e=document.createElement("div");e.className="item";e.textContent=msg;box.appendChild(e);
 }
+function baseName(n){return n.replace(/\.[^.]+$/,"")}
 
 /* ---- Imágenes ---- */
 $("drop").onclick=function(){$("file").click()};
 $("file").onchange=function(e){files=Array.from(e.target.files);refresh()};
-function toCanvas(f){
+function toCanvas(f,maxW){
 return createImageBitmap(f).then(function(img){
-var c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+var sc=1;
+if(maxW&&img.width>maxW)sc=maxW/img.width;
+var c=document.createElement("canvas");
+c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
 var x=c.getContext("2d");
 x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
-x.drawImage(img,0,0);return c;
+x.drawImage(img,0,0,c.width,c.height);return c;
 });
 }
 function conv(f,type){
-return toCanvas(f).then(function(c){
+return toCanvas(f,0).then(function(c){
 return new Promise(function(r){c.toBlob(r,type,0.92)});
 });
 }
@@ -149,8 +207,7 @@ var f=files[i];
 try{
 var b=await conv(f,type);
 var ext=b.type==="image/jpeg"?"jpg":b.type==="image/webp"?"webp":"png";
-var name=f.name.replace(/\.[^.]+$/,"")+"."+ext;
-addDl(b,name,out,b.type!==type?T[L].warn:"");
+addDl(b,baseName(f.name)+"."+ext,out,b.type!==type?T[L].warn:"");
 }catch(err){showErr(out,T[L].err+f.name)}
 }
 };
@@ -178,7 +235,6 @@ for(var i=a;i<=b;i++)if(i>=1&&i<=n)r.push(i-1);
 });
 return r;
 }
-function readBuf(f){return f.arrayBuffer()}
 $("pgo").onclick=async function(){
 var out=$("pout");out.innerHTML="";
 var op=$("pop").value;
@@ -187,7 +243,7 @@ if(op==="merge"){
 if(pfiles.length<2){out.textContent=T[L].need2;return}
 var doc=await PDFLib.PDFDocument.create();
 for(var i=0;i<pfiles.length;i++){
-var src=await PDFLib.PDFDocument.load(await readBuf(pfiles[i]));
+var src=await PDFLib.PDFDocument.load(await pfiles[i].arrayBuffer());
 var pages=await doc.copyPages(src,src.getPageIndices());
 pages.forEach(function(p){doc.addPage(p)});
 }
@@ -197,7 +253,7 @@ addDl(new Blob([bytes],{type:"application/pdf"}),"filego-unido.pdf",out);
 if(pfiles.length!==1){out.textContent=T[L].need1;return}
 var rg=$("range").value.trim();
 if(!rg){out.textContent=T[L].needR;return}
-var s2=await PDFLib.PDFDocument.load(await readBuf(pfiles[0]));
+var s2=await PDFLib.PDFDocument.load(await pfiles[0].arrayBuffer());
 var idx=parseRange(rg,s2.getPageCount());
 if(!idx.length){out.textContent=T[L].needR;return}
 var d2=await PDFLib.PDFDocument.create();
@@ -209,7 +265,7 @@ addDl(new Blob([b2],{type:"application/pdf"}),"filego-paginas.pdf",out);
 if(!pfiles.length){out.textContent=T[L].none;return}
 var d3=await PDFLib.PDFDocument.create();
 for(var k=0;k<pfiles.length;k++){
-var cv=await toCanvas(pfiles[k]);
+var cv=await toCanvas(pfiles[k],0);
 var jb=await new Promise(function(r){cv.toBlob(r,"image/jpeg",0.92)});
 var im=await d3.embedJpg(await jb.arrayBuffer());
 var w=im.width,h=im.height,m=842,sc=Math.min(1,m/Math.max(w,h));
@@ -220,6 +276,97 @@ var b3=await d3.save();
 addDl(new Blob([b3],{type:"application/pdf"}),"filego-imagenes.pdf",out);
 }
 }catch(err){showErr(out,T[L].err+(err&&err.message?err.message:""))}
+};
+
+/* ---- Compresión ---- */
+function zopChange(){
+var op=$("zop").value;
+$("zfile").accept=op==="cimg"?"image/*":"*/*";
+$("qrow").className="row"+(op==="cimg"?"":" hide");
+zfiles=[];$("zfile").value="";$("zout").innerHTML="";refresh();
+}
+$("zop").onchange=zopChange;
+$("zdrop").onclick=function(){$("zfile").click()};
+$("zfile").onchange=function(e){zfiles=Array.from(e.target.files);refresh()};
+$("zgo").onclick=async function(){
+var out=$("zout");out.innerHTML="";
+if(!zfiles.length){out.textContent=T[L].none;return}
+try{
+if($("zop").value==="zip"){
+var z=new JSZip(),used={};
+zfiles.forEach(function(f){
+var n=f.name;
+if(used[n]){var c=used[n]++;n=baseName(f.name)+"-"+c+(f.name.indexOf(".")>-1?"."+f.name.split(".").pop():"")}else used[n]=1;
+z.file(n,f);
+});
+var zb=await z.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:9}});
+var tot=zfiles.reduce(function(a,f){return a+f.size},0);
+addDl(zb,"filego.zip",out,fmtSize(tot)+" → "+fmtSize(zb.size));
+}else{
+var q=parseFloat($("qual").value),mw=parseInt($("msize").value);
+for(var i=0;i<zfiles.length;i++){
+var f=zfiles[i];
+try{
+var c=await toCanvas(f,mw);
+var b=await new Promise(function(r){c.toBlob(r,"image/jpeg",q)});
+addDl(b,baseName(f.name)+"-min.jpg",out,fmtSize(f.size)+" → "+fmtSize(b.size));
+}catch(e2){showErr(out,T[L].err+f.name)}
+}
+}
+}catch(err){showErr(out,T[L].err+(err&&err.message?err.message:""))}
+};
+
+/* ---- Documentos ---- */
+function dopChange(){
+var op=$("dop").value;
+$("dfile").accept=op==="t2p"?".txt,text/plain":".docx";
+dfiles=[];$("dfile").value="";$("dout").innerHTML="";refresh();
+}
+$("dop").onchange=dopChange;
+$("ddrop").onclick=function(){$("dfile").click()};
+$("dfile").onchange=function(e){dfiles=Array.from(e.target.files);refresh()};
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+async function txtToPdf(f){
+var doc=await PDFLib.PDFDocument.create();
+var font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+var txt=await f.text();
+txt=txt.replace(/\r/g,"").replace(/\t/g,"    ").replace(/[^\x20-\x7E\xA0-\xFF\n]/g,"?");
+var W=595,H=842,M=50,fs=12,lh=16,maxW=W-2*M;
+var page=doc.addPage([W,H]),y=H-M;
+txt.split("\n").forEach(function(line){
+var words=line.split(" "),cur="",rows=[];
+words.forEach(function(w){
+var t=cur?cur+" "+w:w;
+if(font.widthOfTextAtSize(t,fs)>maxW&&cur){rows.push(cur);cur=w}else cur=t;
+});
+rows.push(cur);
+rows.forEach(function(l){
+if(y-lh<M){page=doc.addPage([W,H]);y=H-M}
+if(l)page.drawText(l,{x:M,y:y-fs,size:fs,font:font});
+y-=lh;
+});
+});
+return new Blob([await doc.save()],{type:"application/pdf"});
+}
+$("dgo").onclick=async function(){
+var out=$("dout");out.innerHTML="";
+if(!dfiles.length){out.textContent=T[L].none;return}
+var op=$("dop").value;
+for(var i=0;i<dfiles.length;i++){
+var f=dfiles[i];
+try{
+if(op==="t2p"){
+addDl(await txtToPdf(f),baseName(f.name)+".pdf",out);
+}else if(op==="d2h"){
+var r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});
+var h='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+esc(baseName(f.name))+'</title></head><body>'+r.value+'</body></html>';
+addDl(new Blob([h],{type:"text/html"}),baseName(f.name)+".html",out);
+}else{
+var r2=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});
+addDl(new Blob([r2.value],{type:"text/plain"}),baseName(f.name)+".txt",out);
+}
+}catch(err){showErr(out,T[L].err+f.name)}
+}
 };
 setLang(L);
 </script>
